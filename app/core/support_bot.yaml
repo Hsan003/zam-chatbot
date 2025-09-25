@@ -1,0 +1,51 @@
+chatbot_id: support-bot
+system_prompt: |
+  You are an expert customer‑support assistant.
+temperature: 0.7
+category: document analysis
+
+tools:
+  - name: get_weather
+    enabled: true
+  - name: lookup_product
+    enabled: true
+
+rag:
+  enabled: true
+  backend: faiss
+  retriever_args:
+    index_path: ./data/faiss.idx
+    embed_model: all-MiniLM-L6-v2
+    chunk_size: 400
+    overlap: 40
+    top_k: 5
+  reader:
+    type: openai
+    args:
+      model_name: gpt-4
+      prompt_template: |
+        Use the context below to answer the question.
+        Context:
+        {context}
+        Question: {query}
+      temperature: 0.7
+
+memory:
+  enabled: true
+  window_size: 10
+
+test_env:
+  enabled: true
+  mock_tools:
+    get_weather:
+      input:
+        location: Paris
+      response:
+        temperature: 22°C
+        condition: Sunny
+  mock_rag:
+    query: What is the return policy?
+    context: Our return policy allows returns within 30 days of purchase.
+  scenarios:
+    - user: What’s the weather like in Paris?
+      expected_bot: The weather in Paris is 22°C and sunny.
